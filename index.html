@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Forge</title>
+<meta name="claude:search" content="Forge, un jeu en pixel art jouable dans le navigateur : on crée son personnage, on forge des armes avec des runes et on explore un monde médiéval vu de dessus. Version de test, clavier et souris.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#140d0a;color:#f1e2c4;font:16px/1.5 system-ui,sans-serif}
+#jeu{position:fixed;inset:0;background:#140d0a}
+#canvas{display:block;outline:none;touch-action:none}
+#ecran{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#140d0a}
+h1{margin:0;font:700 52px/1.05 Georgia,serif;color:#e9b44c}
+p{margin:0;max-width:52ch}
+progress{width:min(320px,80vw);height:14px;accent-color:#e9b44c}
+dl{display:grid;grid-template-columns:auto auto;gap:2px 18px;margin:0;text-align:left}
+dt{color:#e9b44c;text-align:right}dd{margin:0}
+#jouer{min-height:48px;padding:0 40px;border:1px solid #f1c878;border-radius:4px;background:#a9672b;color:#fff6e0;font:700 20px Georgia,serif;cursor:pointer}
+#jouer:hover,#jouer:focus-visible{background:#c47b36}
+#plein{position:absolute;top:10px;right:10px;min-height:44px;padding:0 14px;border:1px solid #8a6236;border-radius:4px;background:#2b1b12;color:inherit;font:inherit;font-size:14px;cursor:pointer;opacity:.55}
+#plein:hover,#plein:focus-visible{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="jeu">
+  <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
+  <button id="plein" hidden>Plein écran</button>
+  <div id="ecran">
+    <h1>Forge</h1>
+    <p id="etat" role="status">Chargement du jeu…</p>
+    <progress id="barre" max="1" value="0" aria-label="Chargement"></progress>
+    <button id="jouer" hidden>Jouer</button>
+    <dl>
+      <dt>ZQSD ou flèches</dt><dd>se déplacer</dd>
+      <dt>E</dt><dd>entrer, agir</dd>
+      <dt>Clic gauche</dt><dd>frapper (maintenir pour charger)</dd>
+      <dt>Clic droit</dt><dd>parer (combattant seulement)</dd>
+      <dt>Espace</dt><dd>esquiver</dd>
+      <dt>I</dt><dd>inventaire</dd>
+      <dt>M</dt><dd>carte du monde</dd>
+      <dt>R</dt><dd>prendre la rune (érudit)</dd>
+    </dl>
+    <p>Il faut un ordinateur, un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
+  </div>
+</div>
+<script src="index.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const canvas = $('canvas'), ecran = $('ecran'), plein = $('plein');
+  const erreur = m => { ecran.hidden = false; $('barre').hidden = true; $('etat').textContent = m; };
+  const moteur = new Engine({
+    args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [],
+    fileSizes: { 'index.pck': 3400192, 'index.wasm': 32012415 }
+  });
+  const manque = Engine.getMissingFeatures({ threads: false });
+  if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge ou Firefox à jour.');
+  else moteur.startGame({ onProgress: (fait, total) => { if (total > 0) $('barre').value = fait / total; } })
+    .then(() => { $('barre').hidden = true; $('etat').textContent = 'Version de test'; $('jouer').hidden = false; $('jouer').focus(); })
+    .catch(e => { console.error(e); erreur('Le jeu n’a pas pu démarrer : ' + (e && e.message || e)); });
+  $('jouer').addEventListener('click', () => { ecran.hidden = true; plein.hidden = !document.fullscreenEnabled; canvas.focus(); });
+  plein.addEventListener('click', () => $('jeu').requestFullscreen().catch(() => {}).finally(() => canvas.focus()));
+  document.addEventListener('fullscreenchange', () => { plein.hidden = !!document.fullscreenElement; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
+</body>
+</html>
