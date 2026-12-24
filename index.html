@@ -19,29 +19,31 @@ dl{display:grid;grid-template-columns:auto auto;gap:2px 18px;margin:0;text-align
 dt{color:#e9b44c;text-align:right}dd{margin:0}
 #jouer{min-height:48px;padding:0 40px;border:1px solid #f1c878;border-radius:4px;background:#a9672b;color:#fff6e0;font:700 20px Georgia,serif;cursor:pointer}
 #jouer:hover,#jouer:focus-visible{background:#c47b36}
-#plein{position:absolute;top:10px;right:10px;min-height:44px;padding:0 14px;border:1px solid #8a6236;border-radius:4px;background:#2b1b12;color:inherit;font:inherit;font-size:14px;cursor:pointer;opacity:.55}
-#plein:hover,#plein:focus-visible{opacity:1}
+#boutons{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#plein{min-height:48px;padding:0 20px;border:1px solid #8a6236;border-radius:4px;background:#2b1b12;color:inherit;font:inherit;cursor:pointer}
+#plein:hover,#plein:focus-visible{background:#432b1c}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="jeu">
   <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
-  <button id="plein" hidden>Plein écran</button>
   <div id="ecran">
     <h1>Forge</h1>
     <p id="etat" role="status">Chargement du jeu…</p>
     <progress id="barre" max="1" value="0" aria-label="Chargement"></progress>
-    <button id="jouer" hidden>Jouer</button>
+    <div id="boutons" hidden><button id="jouer">Jouer</button> <button id="plein">Jouer en plein écran</button></div>
     <dl>
       <dt>ZQSD ou flèches</dt><dd>se déplacer</dd>
-      <dt>E</dt><dd>entrer, agir</dd>
+      <dt>Maj</dt><dd>marcher sans bruit</dd>
+      <dt>E</dt><dd>parler, ouvrir, entrer</dd>
       <dt>Clic gauche</dt><dd>frapper (maintenir pour charger)</dd>
       <dt>Clic droit</dt><dd>parer (combattant seulement)</dd>
       <dt>Espace</dt><dd>esquiver</dd>
-      <dt>I</dt><dd>inventaire</dd>
+      <dt>I</dt><dd>inventaire et carnet</dd>
       <dt>M</dt><dd>carte du monde</dd>
-      <dt>R</dt><dd>prendre la rune (érudit)</dd>
+      <dt>R</dt><dd>créer une rune (érudit)</dd>
+      <dt>Échap</dt><dd>fermer, paramètres</dd>
     </dl>
     <p>Il faut un ordinateur, un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
   </div>
@@ -52,18 +54,28 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
   const $ = id => document.getElementById(id);
   const canvas = $('canvas'), ecran = $('ecran'), plein = $('plein');
   const erreur = m => { ecran.hidden = false; $('barre').hidden = true; $('etat').textContent = m; };
+  // Change cette valeur pour remettre à zéro les parties de tous les joueurs à leur prochaine visite.
+  const REMISE_A_ZERO = '2026-12-24';
+  const effacerAnciennePartie = () => new Promise(fini => {
+    try { if (localStorage.getItem('forge_remise_a_zero') === REMISE_A_ZERO) return fini(); } catch { return fini(); }
+    const demande = indexedDB.deleteDatabase('/userfs');
+    demande.onsuccess = () => { localStorage.setItem('forge_remise_a_zero', REMISE_A_ZERO); $('etat').textContent = 'Chargement du jeu…'; fini(); };
+    demande.onerror = () => fini();
+    demande.onblocked = () => { $('etat').textContent = 'Forge est déjà ouvert dans un autre onglet : ferme-le pour continuer.'; };
+  });
   const moteur = new Engine({
     args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [],
-    fileSizes: { 'index.pck': 3400192, 'index.wasm': 32012415 }
+    mainPack: 'forge-2026-12-24.pck',
+    fileSizes: { 'forge-2026-12-24.pck': 14037212, 'index.wasm': 32012415 }
   });
   const manque = Engine.getMissingFeatures({ threads: false });
   if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge ou Firefox à jour.');
-  else moteur.startGame({ onProgress: (fait, total) => { if (total > 0) $('barre').value = fait / total; } })
-    .then(() => { $('barre').hidden = true; $('etat').textContent = 'Version de test'; $('jouer').hidden = false; $('jouer').focus(); })
+  else effacerAnciennePartie().then(() => moteur.startGame({ onProgress: (fait, total) => { if (total > 0) $('barre').value = fait / total; } }))
+    .then(() => { $('barre').hidden = true; $('etat').textContent = 'Version de test'; $('boutons').hidden = false; plein.hidden = !document.fullscreenEnabled; $('jouer').focus(); })
     .catch(e => { console.error(e); erreur('Le jeu n’a pas pu démarrer : ' + (e && e.message || e)); });
-  $('jouer').addEventListener('click', () => { ecran.hidden = true; plein.hidden = !document.fullscreenEnabled; canvas.focus(); });
-  plein.addEventListener('click', () => $('jeu').requestFullscreen().catch(() => {}).finally(() => canvas.focus()));
-  document.addEventListener('fullscreenchange', () => { plein.hidden = !!document.fullscreenElement; });
+  const jouer = () => { ecran.hidden = true; canvas.focus(); };
+  $('jouer').addEventListener('click', jouer);
+  plein.addEventListener('click', () => $('jeu').requestFullscreen().catch(() => {}).finally(jouer));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 }
 </script>
