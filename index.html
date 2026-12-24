@@ -3,51 +3,150 @@
 <head>
 <meta charset="utf-8">
 <title>Forge</title>
-<meta name="claude:search" content="Forge, un jeu en pixel art jouable dans le navigateur : on crée son personnage, on forge des armes avec des runes et on explore un monde médiéval vu de dessus. Version de test, clavier et souris.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#140d0a;color:#f1e2c4;font:16px/1.5 system-ui,sans-serif}
-#jeu{position:fixed;inset:0;background:#140d0a}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#140d0a;color:#f1e2c4;font:16px/1.5 system-ui,sans-serif}
+#jeu{position:fixed;inset:0;background:#140d0a;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #canvas{display:block;outline:none;touch-action:none}
-#ecran{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#140d0a}
+[hidden]{display:none!important}
+#ecran{position:absolute;inset:0;z-index:5;display:grid;align-content:safe center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#140d0a;overflow:auto}
 h1{margin:0;font:700 52px/1.05 Georgia,serif;color:#e9b44c}
 p{margin:0;max-width:52ch}
 progress{width:min(320px,80vw);height:14px;accent-color:#e9b44c}
 dl{display:grid;grid-template-columns:auto auto;gap:2px 18px;margin:0;text-align:left}
 dt{color:#e9b44c;text-align:right}dd{margin:0}
-#jouer{min-height:48px;padding:0 40px;border:1px solid #f1c878;border-radius:4px;background:#a9672b;color:#fff6e0;font:700 20px Georgia,serif;cursor:pointer}
-#jouer:hover,#jouer:focus-visible{background:#c47b36}
 #boutons{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-#plein{min-height:48px;padding:0 20px;border:1px solid #8a6236;border-radius:4px;background:#2b1b12;color:inherit;font:inherit;cursor:pointer}
+#jouer,#plein{min-height:48px;border-radius:4px;color:#fff6e0;cursor:pointer}
+#jouer{padding:0 40px;border:1px solid #f1c878;background:#a9672b;font:700 20px Georgia,serif}
+#jouer:hover,#jouer:focus-visible{background:#c47b36}
+#plein{padding:0 20px;border:1px solid #8a6236;background:#2b1b12;font:inherit}
 #plein:hover,#plein:focus-visible{background:#432b1c}
-[hidden]{display:none!important}
+
+/* Téléphone */
+#portrait{position:absolute;inset:0;z-index:9;display:none;place-content:center;gap:10px;padding:24px;text-align:center;background:#140d0a;font-size:20px}
+@media (orientation:portrait){.tactile #portrait{display:grid}}
+.tactile #ecran{gap:10px;padding:12px}
+.tactile h1{font-size:38px}
+#tactile{position:absolute;inset:0;z-index:3;pointer-events:none;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+#tactile button,#joystick{position:absolute;pointer-events:auto;touch-action:none}
+#tactile button{display:grid;place-items:center;padding:0;border:2px solid #c9985088;border-radius:50%;background:#2b1b12a8;color:#ffeccb;font:700 13px/1 system-ui,sans-serif;text-shadow:0 1px 2px #000}
+#tactile button.appui{background:#c47b36d0;border-color:#ffe0a0}
+#joystick{left:max(10px,env(safe-area-inset-left));bottom:12px;width:132px;height:132px;border-radius:50%;border:2px solid #c9985066;background:#2b1b1270}
+#manche{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#e9b44cb0;border:2px solid #ffe6b0b0}
+#tactile .petit{width:46px;height:40px;border-radius:9px;font-size:12px}
+#saisie{position:absolute;z-index:7;top:0;left:0;right:0;display:flex;gap:8px;justify-content:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#140d0ae6}
+#saisie input{flex:0 1 340px;min-width:0;min-height:44px;padding:0 12px;border:1px solid #c99850;border-radius:4px;background:#2b1b12;color:#fff6e0;font:18px system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#saisie button{min-height:44px;padding:0 20px;border:1px solid #f1c878;border-radius:4px;background:#a9672b;color:#fff6e0;font:700 16px system-ui,sans-serif}
 </style>
 </head>
 <body>
 <div id="jeu">
   <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
+  <div id="tactile" hidden></div>
+  <form id="saisie" hidden><input id="champ" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Écrire"><button>OK</button></form>
+  <div id="portrait"><strong>Tourne ton téléphone</strong><span>Forge se joue à l'horizontale.</span></div>
   <div id="ecran">
     <h1>Forge</h1>
     <p id="etat" role="status">Chargement du jeu…</p>
     <progress id="barre" max="1" value="0" aria-label="Chargement"></progress>
     <div id="boutons" hidden><button id="jouer">Jouer</button> <button id="plein">Jouer en plein écran</button></div>
-    <dl>
-      <dt>ZQSD ou flèches</dt><dd>se déplacer</dd>
-      <dt>Maj</dt><dd>marcher sans bruit</dd>
-      <dt>E</dt><dd>parler, ouvrir, entrer</dd>
+    <dl id="touches">
+      <dt>ZQSD ou flèches</dt><dd>se déplacer (Maj : sprinter)</dd>
+      <dt>F</dt><dd>parler, ouvrir, entrer</dd>
       <dt>Clic gauche</dt><dd>frapper (maintenir pour charger)</dd>
       <dt>Clic droit</dt><dd>parer (combattant seulement)</dd>
       <dt>Espace</dt><dd>esquiver</dd>
-      <dt>I</dt><dd>inventaire et carnet</dd>
-      <dt>M</dt><dd>carte du monde</dd>
-      <dt>R</dt><dd>créer une rune (érudit)</dd>
+      <dt>1 à 9, molette</dt><dd>changer d'objet en main</dd>
+      <dt>E</dt><dd>inventaire et carnet</dd>
+      <dt>M, J</dt><dd>carte, quêtes</dd>
       <dt>Échap</dt><dd>fermer, paramètres</dd>
     </dl>
-    <p>Il faut un ordinateur, un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
+    <p id="note">Il faut un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
   </div>
 </div>
+<script>
+// --- Commandes tactiles : la page dessine les boutons, scripts/tactile.gd les traduit pour le jeu ---
+if (matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]tactile/.test(location.search)) {
+  document.documentElement.classList.add('tactile');
+  const zone = document.getElementById('tactile'), saisie = document.getElementById('saisie'), champ = document.getElementById('champ');
+  let envoyer = () => {}, etat = { mode: 'rien' };
+  const relacher = new Map();   // bouton -> ce qu'il faut faire pour le lâcher
+
+  // nom, texte, place (droite, bas), taille
+  const RONDS = [
+    ['frapper', 'Frapper', 14, 18, 84], ['esquive', 'Esquive', 104, 10, 60], ['agir', 'Agir (F)', 100, 78, 62],
+    ['parer', 'Parer', 22, 110, 58], ['rune', 'Rune', 22, 110, 58], ['essai', 'Choisir', 22, 174, 58],
+    ['outil', '', 14, 18, 92], ['outil2', '', 14, 120, 78], ['plier', 'Plier', 14, 18, 84]];
+  const PETITS = [['sac', 'Sac'], ['carte', 'Carte'], ['quetes', 'Quêtes'], ['fermer', 'Menu']];
+  const boutons = {};
+  const creer = (nom, texte, classe) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = texte; b.className = classe; b.hidden = true;
+    const lacher = () => { if (!relacher.has(b)) return; relacher.delete(b); b.classList.remove('appui'); envoyer(nom, 0, 0); };
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); b.setPointerCapture(e.pointerId);
+      if (relacher.has(b)) return;
+      relacher.set(b, lacher); b.classList.add('appui'); envoyer(nom, 1, 0);
+    });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, lacher);
+    zone.append(b);
+    return boutons[nom] = b;
+  };
+  for (const [nom, texte, droite, bas, taille] of RONDS)
+    creer(nom, texte, '').style.cssText = `right:calc(${droite}px + env(safe-area-inset-right));bottom:${bas}px;width:${taille}px;height:${taille}px`;
+  PETITS.forEach(([nom, texte], i) => { creer(nom, texte, 'petit').style.cssText = `left:max(8px,env(safe-area-inset-left));top:${8 + i * 45}px`; });
+
+  const joystick = document.createElement('div'), manche = document.createElement('div');
+  joystick.id = 'joystick'; manche.id = 'manche'; joystick.append(manche); joystick.hidden = true; zone.append(joystick);
+  let doigt = null;
+  const pousser = e => {
+    const r = joystick.getBoundingClientRect(), R = r.width / 2 - 14;
+    let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R;
+    const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+    manche.style.transform = `translate(${x * 40}px,${y * 40}px)`; envoyer('joystick', x, y);
+  };
+  const arreter = () => { if (doigt === null) return; doigt = null; relacher.delete(joystick); manche.style.transform = ''; envoyer('joystick', 0, 0); };
+  joystick.addEventListener('pointerdown', e => { e.preventDefault(); if (doigt !== null) return; doigt = e.pointerId; joystick.setPointerCapture(doigt); relacher.set(joystick, arreter); pousser(e); });
+  joystick.addEventListener('pointermove', e => { if (e.pointerId === doigt) pousser(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick.addEventListener(t, e => { if (e.pointerId === doigt) arreter(); });
+
+  const montrer = () => {
+    const e = etat, jeu = e.mode === 'jeu', atelier = e.mode === 'atelier';
+    const vu = { frapper: jeu && e.combat, esquive: jeu && e.combat, agir: jeu, parer: jeu && e.combat && e.parade, rune: jeu && e.rune, essai: jeu && e.essai,
+      sac: jeu, carte: jeu, quetes: jeu, fermer: jeu || atelier || e.mode === 'menu', outil: atelier && e.outil, outil2: atelier && e.outil2, plier: atelier && e.plier };
+    for (const nom in boutons) {
+      if (!vu[nom]) relacher.get(boutons[nom])?.();
+      boutons[nom].hidden = !vu[nom];
+    }
+    boutons.fermer.textContent = jeu ? 'Menu' : atelier ? 'Sortir' : e.passer ? 'Passer' : 'Fermer';
+    boutons.fermer.style.top = jeu ? '143px' : '8px';
+    boutons.agir.style.right = `calc(${e.combat ? 100 : 24}px + env(safe-area-inset-right))`; boutons.agir.style.bottom = e.combat ? '78px' : '30px';
+    boutons.outil.textContent = e.outil || ''; boutons.outil2.textContent = e.outil2 || '';
+    if (!jeu) arreter();
+    joystick.hidden = !jeu;
+    const ecrire = e.mode === 'texte';
+    if (ecrire && saisie.hidden) { champ.value = e.texte; champ.placeholder = e.aide || 'Touche ici pour écrire'; if (e.max > 0) champ.maxLength = e.max; else champ.removeAttribute('maxlength'); }
+    if (!ecrire && !saisie.hidden) champ.blur();
+    saisie.hidden = !ecrire;
+  };
+  champ.addEventListener('input', () => envoyer('texte', champ.value, 0));
+  saisie.addEventListener('submit', e => { e.preventDefault(); champ.blur(); envoyer('valider', 0, 0); });
+  const toutLacher = () => { for (const f of [...relacher.values()]) f(); };
+  addEventListener('blur', toutLacher);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) toutLacher(); });
+  window.forgeTactile = {
+    brancher(f) { envoyer = (nom, a, b) => f(nom, a, b); },
+    etat(texte) { etat = JSON.parse(texte); montrer(); },
+  };
+  document.getElementById('touches').hidden = true;
+  document.getElementById('note').textContent = 'Version téléphone : joystick à gauche, boutons à droite, et la forge est simplifiée. Ta partie est gardée dans ce navigateur.';
+}
+</script>
 <script src="index.js"></script>
 <script>
 {
@@ -64,18 +163,18 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
     demande.onblocked = () => { $('etat').textContent = 'Forge est déjà ouvert dans un autre onglet : ferme-le pour continuer.'; };
   });
   const moteur = new Engine({
-    args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [],
-    mainPack: 'forge-2026-12-24.pck',
-    fileSizes: { 'forge-2026-12-24.pck': 14037212, 'index.wasm': 32012415 }
+    args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: !window.forgeTactile, gdextensionLibs: [],
+    mainPack: 'forge-2026-12-24b.pck',
+    fileSizes: { 'forge-2026-12-24b.pck': 19630676, 'index.wasm': 32012415 }
   });
   const manque = Engine.getMissingFeatures({ threads: false });
-  if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge ou Firefox à jour.');
+  if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge, Safari ou Firefox à jour.');
   else effacerAnciennePartie().then(() => moteur.startGame({ onProgress: (fait, total) => { if (total > 0) $('barre').value = fait / total; } }))
     .then(() => { $('barre').hidden = true; $('etat').textContent = 'Version de test'; $('boutons').hidden = false; plein.hidden = !document.fullscreenEnabled; $('jouer').focus(); })
     .catch(e => { console.error(e); erreur('Le jeu n’a pas pu démarrer : ' + (e && e.message || e)); });
-  const jouer = () => { ecran.hidden = true; canvas.focus(); };
+  const jouer = () => { ecran.hidden = true; if (window.forgeTactile) $('tactile').hidden = false; canvas.focus(); };
   $('jouer').addEventListener('click', jouer);
-  plein.addEventListener('click', () => $('jeu').requestFullscreen().catch(() => {}).finally(jouer));
+  plein.addEventListener('click', () => $('jeu').requestFullscreen().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}).finally(jouer));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 }
 </script>
