@@ -27,29 +27,11 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
 #plein{padding:0 20px;border:1px solid #8a6236;background:#2b1b12;font:inherit}
 #plein:hover,#plein:focus-visible{background:#432b1c}
 
-/* Téléphone */
-#portrait{position:absolute;inset:0;z-index:9;display:none;place-content:center;gap:10px;padding:24px;text-align:center;background:#140d0a;font-size:20px}
-@media (orientation:portrait){.tactile #portrait{display:grid}}
-.tactile #ecran{gap:10px;padding:12px}
-.tactile h1{font-size:38px}
-#tactile{position:absolute;inset:0;z-index:3;pointer-events:none;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
-#tactile button,#joystick{position:absolute;pointer-events:auto;touch-action:none}
-#tactile button{display:grid;place-items:center;padding:0;border:2px solid #c9985088;border-radius:50%;background:#2b1b12a8;color:#ffeccb;font:700 13px/1 system-ui,sans-serif;text-shadow:0 1px 2px #000}
-#tactile button.appui{background:#c47b36d0;border-color:#ffe0a0}
-#joystick{left:max(10px,env(safe-area-inset-left));bottom:12px;width:132px;height:132px;border-radius:50%;border:2px solid #c9985066;background:#2b1b1270}
-#manche{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#e9b44cb0;border:2px solid #ffe6b0b0}
-#tactile .petit{width:46px;height:40px;border-radius:9px;font-size:12px}
-#saisie{position:absolute;z-index:7;top:0;left:0;right:0;display:flex;gap:8px;justify-content:center;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#140d0ae6}
-#saisie input{flex:0 1 340px;min-width:0;min-height:44px;padding:0 12px;border:1px solid #c99850;border-radius:4px;background:#2b1b12;color:#fff6e0;font:18px system-ui,sans-serif;-webkit-user-select:text;user-select:text}
-#saisie button{min-height:44px;padding:0 20px;border:1px solid #f1c878;border-radius:4px;background:#a9672b;color:#fff6e0;font:700 16px system-ui,sans-serif}
 </style>
 </head>
 <body>
 <div id="jeu">
   <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
-  <div id="tactile" hidden></div>
-  <form id="saisie" hidden><input id="champ" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Écrire"><button>OK</button></form>
-  <div id="portrait"><strong>Tourne ton téléphone</strong><span>Forge se joue à l'horizontale.</span></div>
   <div id="ecran">
     <h1>Forge</h1>
     <p id="etat" role="status">Chargement du jeu…</p>
@@ -66,87 +48,9 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
       <dt>M, J</dt><dd>carte, quêtes</dd>
       <dt>Échap</dt><dd>fermer, paramètres</dd>
     </dl>
-    <p id="note">Il faut un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
+    <p id="note">Il faut un ordinateur, un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
   </div>
 </div>
-<script>
-// --- Commandes tactiles : la page dessine les boutons, scripts/tactile.gd les traduit pour le jeu ---
-if (matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]tactile/.test(location.search)) {
-  document.documentElement.classList.add('tactile');
-  const zone = document.getElementById('tactile'), saisie = document.getElementById('saisie'), champ = document.getElementById('champ');
-  let envoyer = () => {}, etat = { mode: 'rien' };
-  const relacher = new Map();   // bouton -> ce qu'il faut faire pour le lâcher
-
-  // nom, texte, place (droite, bas), taille
-  const RONDS = [
-    ['frapper', 'Frapper', 14, 18, 84], ['esquive', 'Esquive', 104, 10, 60], ['agir', 'Agir (F)', 100, 78, 62],
-    ['parer', 'Parer', 22, 110, 58], ['rune', 'Rune', 22, 110, 58], ['essai', 'Choisir', 22, 174, 58],
-    ['outil', '', 14, 18, 92], ['outil2', '', 14, 120, 78], ['plier', 'Plier', 14, 18, 84]];
-  const PETITS = [['sac', 'Sac'], ['carte', 'Carte'], ['quetes', 'Quêtes'], ['fermer', 'Menu']];
-  const boutons = {};
-  const creer = (nom, texte, classe) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = texte; b.className = classe; b.hidden = true;
-    const lacher = () => { if (!relacher.has(b)) return; relacher.delete(b); b.classList.remove('appui'); envoyer(nom, 0, 0); };
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault(); b.setPointerCapture(e.pointerId);
-      if (relacher.has(b)) return;
-      relacher.set(b, lacher); b.classList.add('appui'); envoyer(nom, 1, 0);
-    });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, lacher);
-    zone.append(b);
-    return boutons[nom] = b;
-  };
-  for (const [nom, texte, droite, bas, taille] of RONDS)
-    creer(nom, texte, '').style.cssText = `right:calc(${droite}px + env(safe-area-inset-right));bottom:${bas}px;width:${taille}px;height:${taille}px`;
-  PETITS.forEach(([nom, texte], i) => { creer(nom, texte, 'petit').style.cssText = `left:max(8px,env(safe-area-inset-left));top:${8 + i * 45}px`; });
-
-  const joystick = document.createElement('div'), manche = document.createElement('div');
-  joystick.id = 'joystick'; manche.id = 'manche'; joystick.append(manche); joystick.hidden = true; zone.append(joystick);
-  let doigt = null;
-  const pousser = e => {
-    const r = joystick.getBoundingClientRect(), R = r.width / 2 - 14;
-    let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R;
-    const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
-    manche.style.transform = `translate(${x * 40}px,${y * 40}px)`; envoyer('joystick', x, y);
-  };
-  const arreter = () => { if (doigt === null) return; doigt = null; relacher.delete(joystick); manche.style.transform = ''; envoyer('joystick', 0, 0); };
-  joystick.addEventListener('pointerdown', e => { e.preventDefault(); if (doigt !== null) return; doigt = e.pointerId; joystick.setPointerCapture(doigt); relacher.set(joystick, arreter); pousser(e); });
-  joystick.addEventListener('pointermove', e => { if (e.pointerId === doigt) pousser(e); });
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick.addEventListener(t, e => { if (e.pointerId === doigt) arreter(); });
-
-  const montrer = () => {
-    const e = etat, jeu = e.mode === 'jeu', atelier = e.mode === 'atelier';
-    const vu = { frapper: jeu && e.combat, esquive: jeu && e.combat, agir: jeu, parer: jeu && e.combat && e.parade, rune: jeu && e.rune, essai: jeu && e.essai,
-      sac: jeu, carte: jeu, quetes: jeu, fermer: jeu || atelier || e.mode === 'menu', outil: atelier && e.outil, outil2: atelier && e.outil2, plier: atelier && e.plier };
-    for (const nom in boutons) {
-      if (!vu[nom]) relacher.get(boutons[nom])?.();
-      boutons[nom].hidden = !vu[nom];
-    }
-    boutons.fermer.textContent = jeu ? 'Menu' : atelier ? 'Sortir' : e.passer ? 'Passer' : 'Fermer';
-    boutons.fermer.style.top = jeu ? '143px' : '8px';
-    boutons.agir.style.right = `calc(${e.combat ? 100 : 24}px + env(safe-area-inset-right))`; boutons.agir.style.bottom = e.combat ? '78px' : '30px';
-    boutons.outil.textContent = e.outil || ''; boutons.outil2.textContent = e.outil2 || '';
-    if (!jeu) arreter();
-    joystick.hidden = !jeu;
-    const ecrire = e.mode === 'texte';
-    if (ecrire && saisie.hidden) { champ.value = e.texte; champ.placeholder = e.aide || 'Touche ici pour écrire'; if (e.max > 0) champ.maxLength = e.max; else champ.removeAttribute('maxlength'); }
-    if (!ecrire && !saisie.hidden) champ.blur();
-    saisie.hidden = !ecrire;
-  };
-  champ.addEventListener('input', () => envoyer('texte', champ.value, 0));
-  saisie.addEventListener('submit', e => { e.preventDefault(); champ.blur(); envoyer('valider', 0, 0); });
-  const toutLacher = () => { for (const f of [...relacher.values()]) f(); };
-  addEventListener('blur', toutLacher);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) toutLacher(); });
-  window.forgeTactile = {
-    brancher(f) { envoyer = (nom, a, b) => f(nom, a, b); },
-    etat(texte) { etat = JSON.parse(texte); montrer(); },
-  };
-  document.getElementById('touches').hidden = true;
-  document.getElementById('note').textContent = 'Version téléphone : joystick à gauche, boutons à droite, et la forge est simplifiée. Ta partie est gardée dans ce navigateur.';
-}
-</script>
 <script src="index.js"></script>
 <script>
 {
@@ -163,16 +67,16 @@ if (matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]tactile/.t
     demande.onblocked = () => { $('etat').textContent = 'Forge est déjà ouvert dans un autre onglet : ferme-le pour continuer.'; };
   });
   const moteur = new Engine({
-    args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: !window.forgeTactile, gdextensionLibs: [],
-    mainPack: 'forge-2026-12-24b.pck',
-    fileSizes: { 'forge-2026-12-24b.pck': 19630676, 'index.wasm': 32012415 }
+    args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [],
+    mainPack: 'forge-2026-12-24c.pck',
+    fileSizes: { 'forge-2026-12-24c.pck': 19623160, 'index.wasm': 32012415 }
   });
   const manque = Engine.getMissingFeatures({ threads: false });
   if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge, Safari ou Firefox à jour.');
   else effacerAnciennePartie().then(() => moteur.startGame({ onProgress: (fait, total) => { if (total > 0) $('barre').value = fait / total; } }))
     .then(() => { $('barre').hidden = true; $('etat').textContent = 'Version de test'; $('boutons').hidden = false; plein.hidden = !document.fullscreenEnabled; $('jouer').focus(); })
     .catch(e => { console.error(e); erreur('Le jeu n’a pas pu démarrer : ' + (e && e.message || e)); });
-  const jouer = () => { ecran.hidden = true; if (window.forgeTactile) $('tactile').hidden = false; canvas.focus(); };
+  const jouer = () => { ecran.hidden = true; canvas.focus(); };
   $('jouer').addEventListener('click', jouer);
   plein.addEventListener('click', () => $('jeu').requestFullscreen().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}).finally(jouer));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
