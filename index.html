@@ -39,16 +39,15 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
     <div id="boutons" hidden><button id="jouer">Jouer</button> <button id="plein">Jouer en plein écran</button></div>
     <dl id="touches">
       <dt>ZQSD ou flèches</dt><dd>se déplacer (Maj : sprinter)</dd>
-      <dt>F</dt><dd>parler, ouvrir, entrer</dd>
+      <dt>Clic droit</dt><dd>parler, ouvrir, entrer ; parer en combat</dd>
       <dt>Clic gauche</dt><dd>frapper (maintenir pour charger)</dd>
-      <dt>Clic droit</dt><dd>parer (combattant seulement)</dd>
       <dt>Espace</dt><dd>esquiver</dd>
       <dt>1 à 9, molette</dt><dd>changer d'objet en main</dd>
       <dt>E</dt><dd>inventaire et carnet</dd>
-      <dt>M, J</dt><dd>carte, quêtes</dd>
+      <dt>M, J, C</dt><dd>carte, quêtes, personnage</dd>
       <dt>Échap</dt><dd>fermer, paramètres</dd>
     </dl>
-    <p id="note">Il faut un ordinateur, un clavier et une souris. Ta partie est gardée dans ce navigateur.</p>
+    <p id="note">Il faut un ordinateur, un clavier et une souris. Le jeu ne sauvegarde pas tout seul : utilise une pierre de souvenir, ou Échap puis « Sauvegarder et revenir au titre ». Ta partie est gardée dans ce navigateur.</p>
   </div>
 </div>
 <script src="index.js"></script>
@@ -68,8 +67,8 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
   });
   const moteur = new Engine({
     args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [],
-    mainPack: 'forge-2026-12-24c.pck',
-    fileSizes: { 'forge-2026-12-24c.pck': 19623160, 'index.wasm': 32012415 }
+    mainPack: 'forge-2026-12-26.pck',
+    fileSizes: { 'forge-2026-12-26.pck': 21415376, 'index.wasm': 32012415 }
   });
   const manque = Engine.getMissingFeatures({ threads: false });
   if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge, Safari ou Firefox à jour.');
