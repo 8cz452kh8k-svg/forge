@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Forge</title>
+<title>Runares</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,13 +33,13 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
 <div id="jeu">
   <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
   <div id="ecran">
-    <h1>Forge</h1>
+    <h1>Runares</h1>
     <p id="etat" role="status">Chargement du jeu…</p>
     <progress id="barre" max="1" value="0" aria-label="Chargement"></progress>
     <div id="boutons" hidden><button id="jouer">Jouer</button> <button id="plein">Jouer en plein écran</button></div>
     <dl id="touches">
       <dt>ZQSD ou flèches</dt><dd>se déplacer (Maj : sprinter)</dd>
-      <dt>Clic droit</dt><dd>parler, ouvrir, entrer ; parer en combat</dd>
+      <dt>Clic droit</dt><dd>parler, ouvrir, entrer</dd>
       <dt>Clic gauche</dt><dd>frapper (maintenir pour charger)</dd>
       <dt>Espace</dt><dd>esquiver</dd>
       <dt>1 à 9, molette</dt><dd>changer d'objet en main</dd>
@@ -63,12 +63,12 @@ dt{color:#e9b44c;text-align:right}dd{margin:0}
     const demande = indexedDB.deleteDatabase('/userfs');
     demande.onsuccess = () => { localStorage.setItem('forge_remise_a_zero', REMISE_A_ZERO); $('etat').textContent = 'Chargement du jeu…'; fini(); };
     demande.onerror = () => fini();
-    demande.onblocked = () => { $('etat').textContent = 'Forge est déjà ouvert dans un autre onglet : ferme-le pour continuer.'; };
+    demande.onblocked = () => { $('etat').textContent = 'Runares est déjà ouvert dans un autre onglet : ferme-le pour continuer.'; };
   });
   const moteur = new Engine({
     args: [], canvas, canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [],
-    mainPack: 'forge-2026-12-29.pck',
-    fileSizes: { 'forge-2026-12-29.pck': 22628936, 'index.wasm': 32012415 }
+    mainPack: 'runares-2027-01-01.pck',
+    fileSizes: { 'runares-2027-01-01.pck': 24999668, 'index.wasm': 32012415 }
   });
   const manque = Engine.getMissingFeatures({ threads: false });
   if (manque.length) erreur('Ce navigateur ne peut pas lancer le jeu. Essaie avec Chrome, Edge, Safari ou Firefox à jour.');

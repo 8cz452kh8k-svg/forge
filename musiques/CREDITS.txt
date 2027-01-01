@@ -1,6 +1,6 @@
 MUSIQUES
 
-Tous les morceaux sont de Kevin MacLeod (incompetech.com)
+Tous les morceaux, sauf ceux de la forge, sont de Kevin MacLeod (incompetech.com)
 Licensed under Creative Commons: By Attribution 4.0 License
 http://creativecommons.org/licenses/by/4.0/
 
@@ -48,3 +48,11 @@ Modifications : volume égalisé, conversion en OGG, lecture en boucle.
 "Village Consort"
 "Virtutes Instrumenti"
 "Willow and the Light"
+
+MUSIQUES DE LA FORGE (forge_*.ogg)
+Domaine public (CC0), trouvées sur opengameart.org. Raccourcies, bouclées, volume égalisé.
+Cuivre : "Medieval: King's Feast", RandomMind - opengameart.org/content/medieval-kings-feast
+Bronze : "Artificial Devil", Ragnar Random - opengameart.org/content/rock-music-pack
+Fer : "Plutonian Thrash", Ragnar Random - opengameart.org/content/rock-music-pack
+Argent : "Determined Pursuit", Emma_MA - opengameart.org/content/determined-pursuit-epic-orchestra-loop
+Acier : "Heavy Battle 2", MintoDog - opengameart.org/content/heavy-battle-2
